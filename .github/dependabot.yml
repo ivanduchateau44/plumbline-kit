@@ -1,0 +1,8 @@
+# Keeps the GitHub Actions versions current, both in this repository's test workflow and in the kit's workflows.
+# The kit has no other dependencies (Python standard library only).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/kit"]
+    schedule:
+      interval: monthly

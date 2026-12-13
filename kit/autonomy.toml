@@ -1,0 +1,23 @@
+# Agent autonomy per class of work (kit v0.3.2, Guide v0.3.1). This file is Double-checked (R2) and has a code owner.
+# Levels: L0 Suggest (agent proposes, human writes) · L1 Draft (agent drafts, a human reviews before merge) ·
+# L2 Self-merge with spot checks (humans review a random sample) · L3 Autonomous (portfolio-approved, quarterly audit;
+# the kit does not run L3).
+# Anyone may record a breach (a severity 1 or 2 defect that escaped): a change that ONLY adds breach dates is Reviewed
+# at weight 0. Each breach dated on or after `since` costs one level, at once, in pr-check, approvals and the report.
+# `since` is the date of the last level change. pr-check rejects: removing a breach, a `since` that is not today or
+# yesterday, a level that rises by more than one, a level change without a new `since`, a new class above L1.
+# Promotion is a human decision by the promoter, when `plumbline autonomy` says ready: at least 30 changes AND 6 weeks
+# with no breach. Sampling uses a secret key (repository secret PLUMBLINE_SAMPLING_KEY), so it can't be predicted without the key.
+l2_sample_rate = 0.10                 # share of L2 changes sampled for a human review
+promotion_min_changes = 30
+promotion_min_weeks = 6
+min_prs_to_report = 5                 # below this the report says "<5", so a class never points at one person
+
+[[classes]]
+name = "docs-and-tests"
+paths = ["docs/**", "tests/**"]
+level = "L1"
+since = 2026-12-15
+promoter = "tech lead"
+sampler = "qa-or-r2-pool"             # a named person in your team, not the flow lead
+breaches = []

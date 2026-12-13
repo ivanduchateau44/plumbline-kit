@@ -1,0 +1,93 @@
+# Plumbline pull-request checks. Kit v0.3.2.
+# Two checks: "plumbline / check" (the rules) and "plumbline / approvals" (the human approvals a change needs).
+# Make both required in branch protection or a ruleset.
+#
+# Why pull_request_target: with `pull_request`, GitHub runs the workflow file from the pull
+# request itself, so a change could rewrite its own check. With `pull_request_target`, GitHub always takes this file,
+# and the commit it checks out, from the DEFAULT branch. This workflow never checks out or runs code from the pull
+# request: it reads the PR through the GitHub API as data only. Keep it that way: never add a step that checks out
+# the PR head, installs its dependencies or runs its scripts.
+# Public repositories: since 2 Dec 2026 GitHub blocks pull_request_target by default. Allow this workflow explicitly
+# in an Actions event policy (Settings > Actions). Private and internal repositories are not affected.
+#
+# One-time setup: labels, and a random secret for unpredictable spot checks:
+#   for l in R0 R1 R2 hotfix; do gh label create "plumbline:$l"; done
+#   gh secret set PLUMBLINE_SAMPLING_KEY --body "$(openssl rand -hex 32)"
+name: plumbline
+run-name: "plumbline PR #${{ github.event.pull_request.number }}"
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write   # only needed for the "label the risk class" step
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the default branch (rules, checker, cards). Never the pull request's code.
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Collect pull-request data (GitHub API, data only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: python tools/plumbline.py collect --repo "$GITHUB_REPOSITORY" --pr "$PR" --out .plumbline
+
+      - name: Plumbline check
+        id: check
+        env:
+          PLUMBLINE_SAMPLING_KEY: ${{ secrets.PLUMBLINE_SAMPLING_KEY }}
+        run: |
+          ARGS="--event .plumbline/pr.json --files .plumbline/pr_files.json --open-prs .plumbline/open_prs.json --diff .plumbline/pr.diff --context .plumbline/context.json --cards cards --autonomy autonomy.toml"
+          python tools/plumbline.py pr-check $ARGS --json > result.json || true
+          echo "class=$(python -c 'import json;print(json.load(open("result.json"))["class"])')" >> "$GITHUB_OUTPUT"
+          # last command sets the step result: fails the check when a rule is broken
+          python tools/plumbline.py pr-check $ARGS
+
+      - name: Label the risk class
+        if: always() && steps.check.outputs.class != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          CLASS: ${{ steps.check.outputs.class }}
+        run: |
+          gh pr edit "$PR" --add-label "plumbline:$CLASS"
+          # keep one class label: drop lower ones so the PR doesn't show R1 and R2 at once
+          for c in R0 R1 R2; do
+            if [ "$c" != "$CLASS" ] && gh pr view "$PR" --json labels -q '.labels[].name' | grep -qx "plumbline:$c"; then
+              gh pr edit "$PR" --remove-label "plumbline:$c"
+            fi
+          done
+
+  approvals:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the default branch. Never the pull request's code.
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Collect pull-request data (GitHub API, data only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: python tools/plumbline.py collect --repo "$GITHUB_REPOSITORY" --pr "$PR" --out .plumbline
+      - name: Plumbline approvals
+        env:
+          PLUMBLINE_SAMPLING_KEY: ${{ secrets.PLUMBLINE_SAMPLING_KEY }}
+        run: >
+          python tools/plumbline.py approvals --event .plumbline/pr.json --files .plumbline/pr_files.json
+          --diff .plumbline/pr.diff --context .plumbline/context.json --reviews .plumbline/pr_reviews.json
+          --cards cards --autonomy autonomy.toml

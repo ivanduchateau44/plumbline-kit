@@ -1,0 +1,38 @@
+name: Bug in the kit
+description: A check, command or template doesn't do what the README says.
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Kit version
+      description: Output of `python tools/plumbline.py --version`
+      placeholder: plumbline kit v0.3.2
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What you ran and what happened
+      description: The command or pull request event, and the output. Remove anything private (names, paths, URLs).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Python version and platform
+      placeholder: Python 3.12, GitHub Actions ubuntu-latest
+  - type: checkboxes
+    id: notsecurity
+    attributes:
+      label: Not a security problem
+      options:
+        - label: This isn't a way around a check. (Those go through SECURITY.md, not here.)
+          required: true

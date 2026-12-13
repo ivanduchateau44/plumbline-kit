@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/ivanduchateau44/plumbline-kit/discussions
+    about: Ask questions and share ideas in Discussions.
+  - name: Security problem
+    url: https://github.com/ivanduchateau44/plumbline-kit/security/advisories/new
+    about: Report it privately. Please don't open a public issue.
+  - name: Share your team's results
+    url: https://duchateau.eu/plumbline/share-results/
+    about: Results that didn't work out are just as useful.

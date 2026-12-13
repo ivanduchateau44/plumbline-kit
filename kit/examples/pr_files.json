@@ -1,0 +1,5 @@
+{"files": [
+ {"path": "src/invoice/prefill.py", "additions": 140, "deletions": 20},
+ {"path": "tests/test_prefill.py", "additions": 90, "deletions": 0},
+ {"path": "poetry.lock", "additions": 600, "deletions": 300}
+]}

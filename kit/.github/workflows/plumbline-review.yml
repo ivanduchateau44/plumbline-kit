@@ -1,0 +1,29 @@
+# Re-runs the plumbline checks when someone submits or dismisses a review, so "plumbline / approvals" turns green
+# once the right people approved. Kit v0.3.2.
+# This small workflow only asks GitHub to re-run the default-branch checks; it can't make them pass. A pull request
+# that edits this file only stops its own re-runs. Fork PRs get a read-only token here: re-run those by hand.
+name: plumbline-review
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rerun:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-run the latest plumbline run for this pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "plumbline PR #${{ github.event.pull_request.number }}"
+        run: |
+          id=$(gh run list --workflow plumbline.yml --event pull_request_target --limit 50 \
+                 --json databaseId,displayTitle -q "[.[] | select(.displayTitle == env.TITLE)][0].databaseId")
+          if [ -z "$id" ]; then echo "No plumbline run found for this pull request."; exit 0; fi
+          gh run watch "$id" --exit-status > /dev/null 2>&1 || true   # wait if it is still running
+          gh run rerun "$id"

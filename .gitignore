@@ -1,0 +1,13 @@
+# Plumbline working files
+.plumbline/
+result.json
+reviews.csv
+!kit/examples/reviews.csv
+# Python
+__pycache__/
+*.pyc
+.venv/
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/

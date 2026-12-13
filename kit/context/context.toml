@@ -1,0 +1,22 @@
+# Owners and review dates for the context pack.
+# "reviewed" = last date someone confirmed the file is still right without changing it.
+# v0.3: a confirmation counts only with a "checked" note saying what was checked.
+[files."CONSTITUTION.md"]
+owner = "tech lead"
+reviewed = 2026-11-01
+checked = "<what you compared it against>"
+
+[files."GLOSSARY.md"]
+owner = "outcome owner"
+reviewed = 2026-11-01
+checked = "<what you compared it against>"
+
+[files."DECISIONS.md"]
+owner = "tech lead"
+reviewed = 2026-11-01
+checked = "<what you compared it against>"
+
+[files."PITFALLS.md"]
+owner = "whoever finds the trap adds it; the flow lead checks it monthly"
+reviewed = 2026-11-01
+checked = "<what you compared it against>"

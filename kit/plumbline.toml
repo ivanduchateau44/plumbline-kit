@@ -1,0 +1,147 @@
+# Plumbline configuration (kit v0.3.2, Guide v0.3.1). Defaults are starting points:
+# change them per domain, and record why in context/DECISIONS.md.
+# Plain names and the codes used in this file:
+#   risk classes   R0 = Auto-checked, R1 = Reviewed (one human), R2 = Double-checked (two humans or a domain expert)
+#   autonomy       L0 = Suggest, L1 = Draft, L2 = Self-merge with spot checks, L3 = Autonomous
+# This file, the checker and the workflows are Double-checked (R2). The workflow runs on pull_request_target, so GitHub
+# reads the workflow, this file and the checker from the DEFAULT branch: a pull request can't change the rules it is
+# checked against.
+
+[budget]                              # review budget
+current_cap = 6                       # updated weekly in the evidence review; a cap-only edit uses no budget
+reviewers = 3                         # people who review here; with 2 or more the cap never drops below 2
+max_step = 1                          # the cap moves at most this much per week (smoothing)
+target_wait_days = 1.0                # accepted wait before review starts, in working days
+working_hours = [9, 17]               # the team's working day, used for wait times
+utc_offset_hours = 1                  # team time zone (CET)
+history_days = 20                     # working days of history used for throughput (mean, zero days included)
+fallback_review_hours_per_day = 4     # team estimate until 10 working days of history exist
+fallback_changes_per_review_hour = 1.5
+
+[risk]                                # risk classes
+default = "R1"                        # anything not matched by a rule is Reviewed
+weights = { R0 = 0, R1 = 1, R2 = 2 }  # weight against the review budget
+zero_weight_paths = ["cards/*.md"]    # Reviewed (R1) but never blocked by a full queue
+# Matching ignores upper and lower case. A file takes the class of the FIRST rule it matches; a change takes the
+# highest class of its files. A renamed file also takes the class of its OLD path. A label plumbline:R2 can raise a
+# class, never lower it. Order matters: keep R0 last.
+
+[[risk.rules]]
+class = "R2"                          # the rules themselves: a change here changes what counts as verified
+paths = ["plumbline.toml", "tools/plumbline.py", ".github/workflows/**", ".github/CODEOWNERS", "CODEOWNERS",
+         "autonomy.toml"]
+# autonomy.toml: a change that ONLY adds breaches is Reviewed at weight 0 (anyone may record a breach).
+
+[[risk.rules]]
+class = "R2"                          # your irreversible domains, and the tests that guard them
+paths = ["src/payment*", "src/**/payment*", "src/billing*", "src/**/billing*", "src/auth/**", "src/auth.py",
+         "infra/**", "migrations/**", "**/*.sql", "vendor/**", "third_party/**",
+         "tests/payments/**", "tests/test_payment*", "tests/**/test_payment*", "tests/**/payment*"]
+# Code that Double-checked code depends on belongs here too: list it by hand, e.g. "src/utils/money.py".
+
+[[risk.rules]]
+class = "R1"                          # what steers agents, and what records hypotheses: always human-reviewed
+kind = "steering"
+paths = ["context/**", "AGENTS.md", "**/AGENTS.md", "CLAUDE.md", "**/CLAUDE.md", "GEMINI.md", "**/GEMINI.md",
+         ".claude/**", ".gemini/**", ".codex/**", ".continue/**", ".github/copilot-instructions.md",
+         ".github/instructions/**", ".github/agents/**", ".github/prompts/**", ".github/chatmodes/**",
+         ".cursor/**", ".cursorrules", "**/.cursorrules", ".windsurfrules", ".clinerules", "**/.clinerules",
+         ".aider*", "**/prompts/**", ".github/pull_request_template.md", "cards/**", "templates/**"]
+
+[[risk.rules]]
+class = "R1"                          # what runs or selects tests: a change here can switch tests off
+kind = "test-settings"
+paths = ["**/conftest.py", "pytest.ini", "**/pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini", "noxfile.py",
+         ".coveragerc", "**/jest.config.*", "**/vitest.config.*", "**/playwright.config.*", "**/karma.conf.*",
+         "**/.mocharc*", "**/fixtures/**", "**/testdata/**"]
+
+[[risk.rules]]
+class = "R1"                          # what users see: screenshots, snapshots, design tokens, help text
+paths = ["**/__snapshots__/**", "**/*.snap", "tests/**/*.png", "**/tokens/**", "docs/help/**"]
+
+[[risk.rules]]
+class = "R0"                          # Auto-checked: plain docs text and NEW tests only. Code under docs/ is Reviewed.
+paths = ["docs/**/*.md", "docs/**/*.rst", "docs/**/*.txt", "docs/**/*.png", "docs/**/*.svg", "tests/**"]
+
+[tests]                               # new tests stay Auto-checked; any edit to an existing test is Reviewed
+paths = ["tests/**", "**/test_*.py", "**/*_test.py", "**/*.test.*", "**/*.spec.*", "**/conftest.py"]
+edit_class = "R1"
+# A conftest.py in a folder above a Double-checked test folder is Double-checked: it can change those tests.
+r2_test_dirs = ["tests/payments"]
+# Added or removed lines in test files or test settings that name a Double-checked domain make the change R2.
+r2_patterns = ['payment', 'billing', '\bauth\b']
+# Added lines in test settings that change which tests run make the change R2.
+selection_patterns = ['ignore', 'deselect', 'collect_ignore', 'addopts', 'testpaths', 'norecursedirs',
+                      'python_files', 'testPathIgnorePatterns', 'testMatch', 'exclude']
+# Added lines in ANY test file (new or existing) that match one of these make the change at least Reviewed.
+# Regular expressions, matched per line, ignoring case. Add your own; README "Test-weakening patterns" lists
+# what this list catches and what it still misses.
+weakening_patterns = [
+  # skip, expected failure, focus ("only") and disabled tests
+  'pytest\.mark\.skip', 'pytest\.skip', 'importorskip', 'xfail', 'unittest\.skip', '\bskipTest\b', '^\s*@\s*skip\w*\b',
+  'expectedFailure', '\.skip\(', '\.skipIf\(', '\bskip\s*=', '\b(?:it|test|describe|context|suite)(?:\.\w+)*\.only\(',
+  '(?<![\w.$])(?<!def )(?<!function )f(?:it|describe)\s*\(',
+  '(?<![\w.$])(?<!def )(?<!function )x(?:it|describe|test|context)\s*\(', '@Disabled', '@Ignore',
+  # ending the test run early, so a failing suite can still report success
+  'pytest\.exit\s*\(', '\bos\._exit\s*\(', '\bsys\.exit\s*\(', 'raise\s+SystemExit\b', '\bprocess\.exit\s*\(',
+  # assertions that can't fail, and tests that never run
+  'assert\s+True\b', 'assert\s+1\b', '\bor\s+True\b', 'if\s+False\b', 'parametrize\([^,]+,\s*\[\s*\]',
+  # mocks and patches that replace real code
+  'monkeypatch\.setattr', 'mock\.patch', 'mocker\.patch', '^\s*@\s*patch\b',
+  '(?<![\w.])patch(?:\.object|\.dict|\.multiple)?\s*\(', '\b(?:jest|vi)\.(?:mock|doMock|unstable_mockModule)\s*\(',
+  'sys\.modules', '(?<![\w.])setattr\s*\(', '\bObject\.defineProperty\s*\(',
+  # monkeypatching by attribute assignment, kept narrow so ordinary assignments pass: any dotted assignment at the
+  # start of a line (module level); a dotted assignment of a lambda or mock anywhere (not self.x / this.x); and any
+  # assignment to an attribute of Date, Math, JSON, console, global, globalThis, Promise, time, datetime, random, sys, os
+  '^(?!module\.exports\b|exports\.)[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+\s*=(?!=)',
+  '^\s*(?!(?:self|this|cls)\.[\w$]+\s*=)[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+\s*=\s*(?:lambda\b|(?:Magic|Async|NonCallable)?Mock\(|mock\.|create_autospec\b|jest\.fn\b|vi\.fn\b|sinon\.)',
+  '(?<![\w.$])(?-i:Date|Math|JSON|console|global|globalThis|Promise|time|datetime|random|sys|os)(?:\.[A-Za-z_$][\w$]*)+\s*=(?!=)',
+]
+
+[batch]                               # small batches
+max_lines = { R0 = 0, R1 = 400, R2 = 200 }   # 0 = no limit
+exclude = ["**/package-lock.json", "**/yarn.lock", "**/poetry.lock", "**/*.lock",
+           "**/generated/**", "**/*.min.js"]
+# Excludes never apply to Double-checked files: generated or minified payment code counts in full.
+
+[outcome]                             # outcome cards
+card_pattern = "OC-(?:\\d+|HOTFIX)"   # found in the title, or on a line 'Card: OC-14' / a line holding only the ID
+cards_dir = "cards"                   # pr-check opens cards/<ID>.md: it must exist, be active, inside its kill date
+hotfix_card = "OC-HOTFIX"
+statuses = ["active", "paused", "killed", "closed", "done"]
+
+[hotfix]                              # hotfix lane
+# Only links to your incident tracker count. Until you set this, no hotfix link is accepted.
+incident_url_patterns = ["https://your-incident-tracker.example/*"]
+on_call = []                          # GitHub logins that may approve a hotfix; empty = any human reviewer
+max_age_working_hours = 8             # OC-HOTFIX must be replaced by the real card within one working day
+
+[autonomy]                            # per-class levels live in autonomy.toml (anyone may record a breach there)
+require_agent_line = true             # EVERY change says 'Agent: <tool>' or 'Agent: none'
+bots = []                             # logins that are bots or AI agents: never an approval, a review or an Owner
+# Commit trailers that show AI help. A change with one of these and 'Agent: none' fails.
+ai_trailer_patterns = ['co-authored-by:.*\b(claude|copilot|cursor|codex|gemini|devin|aider|openhands|\[bot\])',
+                       'generated with \[?claude', 'claude-session:']
+
+[review]                              # approvals and rubber-stamp detection
+require_approval_on_head = true       # an approval counts only for the latest commit
+domain_experts = []                   # logins whose single approval is enough for a Double-checked change
+rubber_stamp_lines_per_hour = 1000    # above this, the reviewer probably didn't read the code
+r2_requires_comments = true
+min_comment_words = 3                 # a review body shorter than this ("LGTM") is not a comment
+max_flagged_share = 0.05
+
+[skills]                              # DECIDED (v0.3.1, confirmed 13 Dec 2026): keep hands-on skill while agents do more
+min_hands_on_share = 0.10             # per autonomy class: share of changes made without an agent, flagged below this
+explain_back_classes = ["R2"]         # agent-made changes in these classes need an "## Owner's explanation" section
+min_explain_words = 40
+
+[owners]                              # used by `plumbline codeowners` to write .github/CODEOWNERS from the rules
+R2 = ["@r2-pool-1", "@r2-pool-2", "@r2-pool-3"]
+steering = ["@tech-lead"]             # R1 steering-file rule (the third rule above)
+
+[freshness]                           # context freshness
+context_dir = "context"
+stale_days = 90
+max_stale_share = 0.20
+min_checked_chars = 15                # a "checked" note shorter than this, or a <placeholder>, doesn't count

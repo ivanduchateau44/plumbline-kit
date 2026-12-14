@@ -135,6 +135,9 @@ Known to be missed:
 - Anything in a file outside `[tests].paths` (default `tests/**`, `test_*.py`, `*_test.py`, `*.test.*`, `*.spec.*`,
   `conftest.py`); add `test/**`, `__tests__/**`, `spec/**` or `src/test/**` if your tests live there.
 - Obfuscated code: building the names from strings, `getattr`/`__import__` tricks, or splitting a call over lines.
+- Imported or renamed names (`from pytest import skip` then `skip(...)`, `from os import _exit as e`), an early
+  `return` before the asserts, and skips in other frameworks such as JUnit `Assumptions.assumeTrue(false)` or RSpec
+  `pending`.
 False positives cost review time only: a new test with a bare `fit(...)` call, or `sys.exit(main())` at the end of
 the file, is Reviewed.
 

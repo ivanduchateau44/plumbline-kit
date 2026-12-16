@@ -1,5 +1,5 @@
 # Re-runs the plumbline checks when someone submits or dismisses a review, so "plumbline / approvals" turns green
-# once the right people approved. Kit v0.3.2.
+# once the right people approved. Kit v0.3.3.
 # This small workflow only asks GitHub to re-run the default-branch checks; it can't make them pass. A pull request
 # that edits this file only stops its own re-runs. Fork PRs get a read-only token here: re-run those by hand.
 name: plumbline-review

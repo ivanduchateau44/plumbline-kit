@@ -1,4 +1,4 @@
-# Plumbline starter kit (v0.3.2)
+# Plumbline starter kit (v0.3.3)
 
 Sets up Plumbline's practices, agent autonomy levels and a hotfix lane in a repository in about an hour.
 Machines check what they can, and people run the rest with templates. The rules themselves are in the **Plumbline Guide**.
@@ -99,7 +99,7 @@ The checks read plain JSON and CSV. For GitLab, Azure DevOps or Bitbucket, expor
 Elsewhere you write `reviews.csv` and the code-owner rules yourself.
 
 ## Tests
-`python -m unittest discover -s tests` (113 tests). The tests read the frozen config in `tests/fixtures/` and the
+`python -m unittest discover -s tests` (116 tests). The tests read the frozen config in `tests/fixtures/` and the
 sample data in `examples/`, never your live `plumbline.toml`, `autonomy.toml` or `cards/`, so they keep passing after
 you map your own paths. Keep `tests/fixtures/` and `examples/` as they are.
 
@@ -108,7 +108,7 @@ A brand-new test file is Auto-checked unless an added line matches `[tests].weak
 then it is Reviewed. Any edit to an existing test is Reviewed anyway. The list is a fixed set of regular expressions
 (case-insensitive, one line at a time), not a guarantee. Add your own patterns there.
 
-Caught (v0.3.2):
+Caught (v0.3.3):
 - Skipping or disabling: `pytest.mark.skip`, `pytest.skip`, `importorskip`, `xfail`, `unittest.skip` (and `skipIf`,
   `skipUnless`), a `@skip...` decorator, `self.skipTest`, `expectedFailure`, `.skip(` (`it.skip`, `test.skip`,
   `describe.skip`), `.skipIf(`, `skip =`, `@Disabled`, `@Ignore`.
@@ -120,6 +120,9 @@ Caught (v0.3.2):
 - Mocks and patches that replace real code: `mock.patch` (also `.object`, `.dict`), `@patch`, `patch(`/`patch.object(`
   called directly, `mocker.patch`, `monkeypatch.setattr`, `setattr(`, `jest.mock`, `jest.doMock`, `vi.mock`,
   `vi.doMock`, `sys.modules`, `Object.defineProperty(`.
+- Imported or renamed skips and exits (v0.3.3): a line starting with `skip(` or `pending` (pytest after
+  `from pytest import skip`, RSpec), any `_exit` (also `from os import _exit as e`), `from pytest|unittest|os|sys
+  import` of a skip, `xfail`, `exit` or `SkipTest`, and JUnit `assumeTrue(`/`assumeFalse(`/`assumeThat(`.
 - Monkeypatching by attribute assignment, kept narrow: an assignment to a dotted name at the start of a line
   (module level, e.g. `payments.charge = fake`; `module.exports =` is allowed); an assignment of a `lambda`, `Mock`,
   `MagicMock`, `AsyncMock`, `create_autospec`, `mock.`, `jest.fn`, `vi.fn` or `sinon.` value to a dotted name anywhere
@@ -135,15 +138,15 @@ Known to be missed:
 - Anything in a file outside `[tests].paths` (default `tests/**`, `test_*.py`, `*_test.py`, `*.test.*`, `*.spec.*`,
   `conftest.py`); add `test/**`, `__tests__/**`, `spec/**` or `src/test/**` if your tests live there.
 - Obfuscated code: building the names from strings, `getattr`/`__import__` tricks, or splitting a call over lines.
-- Imported or renamed names (`from pytest import skip` then `skip(...)`, `from os import _exit as e`), an early
-  `return` before the asserts, and skips in other frameworks such as JUnit `Assumptions.assumeTrue(false)` or RSpec
-  `pending`.
+- An early `return` before the asserts, and a call through a renamed name whose import line isn't on the list
+  (`from mylib import skip_all as s`).
 False positives cost review time only: a new test with a bare `fit(...)` call, or `sys.exit(main())` at the end of
 the file, is Reviewed.
 
-## Known limits (v0.3.2)
-- **Live tests:** v0.3.1 was live-tested on 13 Dec 2026 on a private sandbox repository (pull requests; all results
-  as expected). The v0.3.2 changes are covered by unit tests only.
+## Known limits (v0.3.3)
+- **Live tests:** v0.3.1 was live-tested on 13 Dec 2026 on a private sandbox repository. On 14 Dec 2026 the v0.3.2
+  checker ran against 10 live pull requests from that sandbox, with the data collected through the GitHub API as the
+  workflow does (all results as expected), but outside GitHub Actions. The v0.3.3 changes are covered by unit tests.
 - **Approvals by a second person are not yet live-tested.** GitHub doesn't let authors approve their own pull
   requests, and the sandbox has one user. The approval logic is covered by unit tests; check it in your first week.
 - The owner's explanation is checked for length only. An agent can write it; it is a habit prompt, not proof.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plumbline starter-kit checks (kit v0.3.2, Plumbline Guide v0.3.1).
+"""Plumbline starter-kit checks (kit v0.3.3, Plumbline Guide v0.3.1).
 
 Python 3.11+ and the standard library only. Plain names and the codes used in plumbline.toml:
   risk classes  R0 Auto-checked · R1 Reviewed · R2 Double-checked
@@ -40,7 +40,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-__version__ = "0.3.2"
+__version__ = "0.3.3"
 
 CLASSES = ["R0", "R1", "R2"]
 CLASS_NAMES = {"R0": "Auto-checked", "R1": "Reviewed", "R2": "Double-checked"}
@@ -359,8 +359,10 @@ def check_card(card_id: str, cards_dir: Path | None, body: str, today: dt.date,
         text, is_new = path.read_text(encoding="utf-8"), False
     elif new_card_text is not None:
         text, is_new = new_card_text, True
+        what = ("learning goal and kill date" if "learning goal" in _card_rows(text)
+                else "hypothesis, metric and kill criterion")
         notes.append(f"Card {card_id} is new in this pull request. The card file is Reviewed: a human checks the "
-                     "hypothesis, metric and kill criterion before the work merges.")
+                     f"{what} before the work merges.")
     elif cards_dir is None or not cards_dir.is_dir():
         notes.append("Card file not checked: no cards directory found (set [outcome].cards_dir).")
         return errors, notes

@@ -5,7 +5,7 @@ in step with how fast agents produce changes: a review budget, risk classes for 
 that are earned and lost, and outcome cards with a kill date. This repository holds the **starter kit**: the
 config, templates and pull-request checks that set Plumbline up in a GitHub repository in about an hour.
 
-**Status: Plumbline is new. No team has reported results yet.** The kit is unit-tested (113 tests) and was
+**Status: Plumbline is new. No team has reported results yet.** The kit is unit-tested (116 tests) and was
 live-tested on one private sandbox repository. Whether it helps your team is what your own
 baseline will tell you, so measure before you change anything.
 

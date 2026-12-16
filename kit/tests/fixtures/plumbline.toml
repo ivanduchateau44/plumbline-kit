@@ -1,8 +1,8 @@
 # FIXTURE for the kit's own tests (tests/test_plumbline.py): a frozen copy of the plumbline.toml shipped with kit
-# v0.3.2. Don't edit it when you map your own paths: edit plumbline.toml in the repository root. The kit tests read
+# v0.3.3. Don't edit it when you map your own paths: edit plumbline.toml in the repository root. The kit tests read
 # this file, never the live config, so they keep passing after you change it.
 
-# Plumbline configuration (kit v0.3.2, Guide v0.3.1). Defaults are starting points:
+# Plumbline configuration (kit v0.3.3, Guide v0.3.1). Defaults are starting points:
 # change them per domain, and record why in context/DECISIONS.md.
 # Plain names and the codes used in this file:
 #   risk classes   R0 = Auto-checked, R1 = Reviewed (one human), R2 = Double-checked (two humans or a domain expert)
@@ -90,6 +90,10 @@ weakening_patterns = [
   'pytest\.exit\s*\(', '\bos\._exit\s*\(', '\bsys\.exit\s*\(', 'raise\s+SystemExit\b', '\bprocess\.exit\s*\(',
   # assertions that can't fail, and tests that never run
   'assert\s+True\b', 'assert\s+1\b', '\bor\s+True\b', 'if\s+False\b', 'parametrize\([^,]+,\s*\[\s*\]',
+  # imported or renamed skips and exits, and skips in other frameworks (v0.3.3)
+  '^\s*(?:skip|pending)\s*[(\x27"]', '\b_exit\b',
+  '\bfrom\s+(?:pytest|unittest|os|sys)\s+import\b[^#]*\b(?:skip\w*|xfail|exit|_exit|SkipTest|expectedFailure)\b',
+  '\bassume(?:True|False|That)\s*\(',
   # mocks and patches that replace real code
   'monkeypatch\.setattr', 'mock\.patch', 'mocker\.patch', '^\s*@\s*patch\b',
   '(?<![\w.])patch(?:\.object|\.dict|\.multiple)?\s*\(', '\b(?:jest|vi)\.(?:mock|doMock|unstable_mockModule)\s*\(',

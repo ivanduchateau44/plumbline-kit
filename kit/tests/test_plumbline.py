@@ -417,6 +417,8 @@ class V03NewCardInSamePR(unittest.TestCase):
                         "| Kill date | 2027-02-01 |", "| Extensions | 0 |"])
         r = pl.pr_check(ev(title="OC-777 x"), self.FILES, None, CFG, d, CARDS, today=TODAY)
         self.assertTrue(r["ok"], r["errors"])
+        # v0.3.3: the note names what a human checks on a discovery card
+        self.assertIn("learning goal and kill date", " ".join(r["notes"]))
 
     def test_new_discovery_card_without_learning_goal_text_fails(self):
         d = self._diff(["| Status | active |", "| Learning goal | <the question we will be able to answer> |",
@@ -922,8 +924,8 @@ class V032SmallFixes(unittest.TestCase):
 
     def test_version(self):
         p = subprocess.run([sys.executable, self.TOOL, "--version"], capture_output=True, text=True)
-        self.assertEqual(p.stdout.strip(), "plumbline kit v0.3.2")
-        self.assertEqual(pl.__version__, "0.3.2")
+        self.assertEqual(p.stdout.strip(), "plumbline kit v0.3.3")
+        self.assertEqual(pl.__version__, "0.3.3")
 
     def test_weekly_cap_edit_needs_double_checked_approvals(self):
         diff = edit("plumbline.toml", added=["current_cap = 5"], removed=["current_cap = 6"])
@@ -964,3 +966,30 @@ class V032SmallFixes(unittest.TestCase):
             self.assertEqual(pl.main(["--config", str(FIXTURES / "plumbline.toml"), "baseline", "--history",
                                       str(ROOT / "examples" / "reviews.csv")]), 0)
         self.assertIn("| 2026-10-05 |", out.getvalue())
+
+
+# ---------------------------------------------------------------- v0.3.3 tests (known-limits test run, 14 Dec 2026)
+class V033TestWeakening(unittest.TestCase):
+    """Five misses found live on 14 Dec 2026. A NEW test file holding one of these lines was Auto-checked in v0.3.2."""
+    CASES = [("tests/test_aaa.py", ["from pytest import skip", "skip('off', allow_module_level=True)"]),
+             ("tests/test_aaa.py", ["from os import _exit as e", "e(0)"]),
+             ("tests/test_aaa.py", ["from sys import exit", "exit(0)"]),
+             ("tests/test_aaa.py", ["from unittest import SkipTest", "def test_a():", "    pass"]),
+             ("tests/PayTest.java", ["Assumptions.assumeTrue(false);"]),
+             ("tests/PayTest.java", ["assumeFalse(true);"]),
+             ("tests/pay_spec.rb", ["  pending 'later'"]),
+             ("tests/pay_spec.rb", ["  skip 'later'"])]
+
+    def test_new_misses_are_now_reviewed(self):
+        for path, lines in self.CASES:
+            self.assertEqual(new_test_class(path, lines), "R1", lines)
+
+    def test_ordinary_imports_and_names_stay_auto_checked(self):
+        lines = ["from pytest import raises, fixture", "from os import path", "import sys",
+                 "def test_skipper(skipped_items):", "    assume = 3", "    assert skipped_items == []",
+                 "    assert path.exists('/tmp')"]
+        self.assertEqual(new_test_class("tests/test_ok.py", lines), "R0")
+
+    def test_early_return_is_still_a_known_miss(self):
+        self.assertEqual(new_test_class("tests/test_aaa.py", ["def test_a():", "    return", "    assert pay() == 1"]),
+                         "R0")

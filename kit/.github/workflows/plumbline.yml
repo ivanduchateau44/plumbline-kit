@@ -1,4 +1,4 @@
-# Plumbline pull-request checks. Kit v0.3.2.
+# Plumbline pull-request checks. Kit v0.3.3.
 # Two checks: "plumbline / check" (the rules) and "plumbline / approvals" (the human approvals a change needs).
 # Make both required in branch protection or a ruleset.
 #

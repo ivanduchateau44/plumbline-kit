@@ -1,4 +1,4 @@
-# Plumbline duties: who does what (kit v0.3.2 default: "no new titles, named duties with hours")
+# Plumbline duties: who does what (kit v0.3.3 default: "no new titles, named duties with hours")
 
 Fill in a name per duty. One person may hold several. Write the hours down; if nobody can take a duty, the
 mechanism it serves is not running, so say so in the evidence review.

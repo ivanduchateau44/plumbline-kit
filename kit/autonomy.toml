@@ -1,4 +1,4 @@
-# Agent autonomy per class of work (kit v0.3.2, Guide v0.3.1). This file is Double-checked (R2) and has a code owner.
+# Agent autonomy per class of work (kit v0.3.3, Guide v0.3.1). This file is Double-checked (R2) and has a code owner.
 # Levels: L0 Suggest (agent proposes, human writes) · L1 Draft (agent drafts, a human reviews before merge) ·
 # L2 Self-merge with spot checks (humans review a random sample) · L3 Autonomous (portfolio-approved, quarterly audit;
 # the kit does not run L3).

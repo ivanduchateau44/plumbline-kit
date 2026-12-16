@@ -2,6 +2,16 @@
 
 Plumbline starter kit. Dates are when a version was finished. Version numbers follow `tools/plumbline.py --version`.
 
+## Changes in v0.3.3 (16 Dec 2026, from the known-limits test run of 14 Dec)
+- **New test files that switch tests off are caught in more cases.** The pattern list now also catches `skip(...)`
+  imported straight from pytest, `os._exit` imported under another name, `from pytest|unittest|os|sys import` of a
+  skip or exit, JUnit `assumeTrue`/`assumeFalse`/`assumeThat`, and RSpec `pending` and `skip`.
+- **The note on a new discovery card** now says a human checks the learning goal and kill date, not the hypothesis.
+- **Known limits:** an early `return` before the asserts is still not caught, and is listed. The live-test note says
+  what was tested on 14 Dec and how.
+- **Upgrade from v0.3.2:** replace `tools/plumbline.py` and the `weakening_patterns` list in `plumbline.toml`. No
+  other config changes. 116 tests.
+
 ## Unreleased (repository layout for public release)
 - The kit now lives in `kit/`. The repository root holds the project files (README, licence, contributing, security,
   code of conduct) and a test workflow, so the kit's own pull-request checks don't run on this repository.

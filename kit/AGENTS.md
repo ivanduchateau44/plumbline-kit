@@ -1,4 +1,4 @@
-# Instructions for AI agents working in this repository (Plumbline kit v0.3.2)
+# Instructions for AI agents working in this repository (Plumbline kit v0.3.3)
 
 Tool-specific files (CLAUDE.md, Cursor rules, Copilot instructions) should only say:
 "Read AGENTS.md and everything in /context before starting." Those files are Reviewed (R1): a human reviews every change to them.

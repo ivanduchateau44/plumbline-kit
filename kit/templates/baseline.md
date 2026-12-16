@@ -1,4 +1,4 @@
-# Baseline record (kit v0.3.2): one row per week, before you change how you work
+# Baseline record (kit v0.3.3): one row per week, before you change how you work
 
 Record these numbers every week for 4 to 6 weeks before you start, then keep recording them. They are what you
 compare against later. Save a copy as `baseline.md` (or a spreadsheet with the same columns). Team numbers only,
